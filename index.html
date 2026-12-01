@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Map</title>
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background-color: #1e293b;
+      color: #ffffff;
+      padding: 0.75rem 1.25rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    #map {
+      flex: 1;
+      width: 100%;
+    }
+
+    footer {
+      background-color: #f1f5f9;
+      color: #475569;
+      padding: 0.5rem 1.25rem;
+      font-size: 0.875rem;
+      border-top: 1px solid #cbd5e1;
+    }
+
+    .popup-properties {
+      list-style: none;
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: 0.875rem;
+      line-height: 1.4;
+    }
+
+    .popup-properties li {
+      margin-bottom: 0.25rem;
+    }
+
+    .legend {
+      background: #ffffff;
+      padding: 0.65rem 0.85rem;
+      border-radius: 6px;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+      font-size: 0.875rem;
+      line-height: 1.4;
+      color: #1e293b;
+    }
+
+    .legend-title {
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .legend-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .legend-swatch-blue {
+      width: 16px;
+      height: 16px;
+      background-color: rgba(59, 130, 246, 0.4);
+      border: 2px solid #1d4ed8;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .legend-swatch-red {
+      width: 16px;
+      height: 0;
+      border-top: 3px solid #dc2626;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .legend-swatch-costco {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: #e11d48;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #9f1239;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>My Map</header>
+
+  <div id="map"></div>
+
+  <footer>Data: UGRC SGID</footer>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    // Initialize map centered on Provo, Utah at zoom 12
+    const map = L.map("map").setView([40.2338, -111.6585], 12);
+
+    // Add OpenStreetMap basemap
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Blue style for GeoJSON features from data.geojson
+    const blueStyle = {
+      color: "#1d4ed8",
+      weight: 2,
+      opacity: 0.9,
+      fillColor: "#3b82f6",
+      fillOpacity: 0.4
+    };
+
+    // Approximate bounding polygon for Utah County, Utah
+    const utahCountyOutline = L.polygon(
+      [
+        [40.4835, -112.1640],
+        [40.4835, -111.2400],
+        [39.8180, -111.2400],
+        [39.8180, -112.1640]
+      ],
+      {
+        color: "#dc2626",
+        weight: 3,
+        opacity: 0.95,
+        fill: false,
+        interactive: false
+      }
+    ).addTo(map);
+
+    // Utah County Costco locations
+    const costcoLocations = [
+      {
+        name: "Costco Orem",
+        address: "648 E. 800 S., Orem, UT",
+        coords: [40.2830, -111.6788]
+      },
+      {
+        name: "Costco Lehi",
+        address: "198 N. 1200 E., Lehi, UT",
+        coords: [40.3910, -111.8295]
+      },
+      {
+        name: "Costco Spanish Fork",
+        address: "273 E. 1000 N., Spanish Fork, UT",
+        coords: [40.1235, -111.6497]
+      },
+      {
+        name: "Costco Saratoga Springs",
+        address: "1083 N. Redwood Road, Saratoga Springs, UT",
+        coords: [40.3716, -111.9177]
+      }
+    ];
+
+    costcoLocations.forEach((store) => {
+      L.circleMarker(store.coords, {
+        radius: 8,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#e11d48",
+        fillOpacity: 0.95
+      })
+        .bindPopup(`<strong>${store.name}</strong><br>${store.address}`)
+        .addTo(map);
+    });
+
+    // Load data.geojson from the same folder
+    fetch("data.geojson")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Failed to load data.geojson (${response.status})`);
+        }
+        return response.json();
+      })
+      .then((geojsonData) => {
+        L.geoJSON(geojsonData, {
+          style: blueStyle,
+          pointToLayer: (feature, latlng) => {
+            return L.circleMarker(latlng, {
+              ...blueStyle,
+              radius: 6
+            });
+          },
+          onEachFeature: (feature, layer) => {
+            const props = feature.properties;
+            if (props && Object.keys(props).length > 0) {
+              const listItems = Object.entries(props)
+                .map(([key, value]) => `<li><strong>${key}:</strong> ${value}</li>`)
+                .join("");
+              layer.bindPopup(`<ul class="popup-properties">${listItems}</ul>`);
+            } else {
+              layer.bindPopup("<em>No properties available</em>");
+            }
+          }
+        }).addTo(map);
+      })
+      .catch((error) => {
+        console.error("Error loading GeoJSON:", error);
+      });
+
+    // Add bottom-right legend
+    const legend = L.control({ position: "bottomright" });
+    legend.onAdd = function () {
+      const div = L.DomUtil.create("div", "legend");
+      div.innerHTML = `
+        <div class="legend-title">Legend</div>
+        <div class="legend-item">
+          <span class="legend-swatch-blue"></span>
+          <span>GeoJSON Features (data.geojson)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch-red"></span>
+          <span>Utah County Outline</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch-costco"></span>
+          <span>Costco Warehouses</span>
+        </div>
+      `;
+      return div;
+    };
+    legend.addTo(map);
+  </script>
+</body>
+</html>
